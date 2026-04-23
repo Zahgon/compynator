@@ -84,14 +84,10 @@ class Success(ResultSet):
             self.__results = list(results)
 
     def add(self, result):
-        if result not in self.__results:
-            self.__results.append(result)
-        return self
+        pass
 
     def add_all(self, results):
-        for result in results:
-            self.add(result)
-        return self
+        pass
 
     def __iter__(self):
         return iter(self.__results)
@@ -133,11 +129,10 @@ class Failure(ResultSet):
             self.__causes = cause_or_causes
 
     def add(self, result):
-        return Success(result=result)
+        pass
 
     def add_all(self, results):
-        ret = Success(results=results) or self
-        return ret
+        pass
 
     def __iter__(self):
         return self
@@ -149,32 +144,10 @@ class Failure(ResultSet):
         return 0
 
     def __get_causes(self, include_unnamed=False):
-        for cause in self.__causes:
-            if include_unnamed:
-                yield cause
-            elif not cause.__causes:
-                # The root cause since there's no further failures.
-                yield cause
-            elif self.__parser.is_named():
-                # Errors from named parser are always reported.
-                yield cause
-            else:
-                yield from cause.__get_causes(include_unnamed)
+        pass
 
     def describe(self, indent=4, level=0, include_unnamed=False):
-        lead = ' ' * indent * level
-        desc = (
-            f'{lead}{self.__parser} at -{len(self.__remain)}: '
-            f'{self.message}'
-        )
-        tail = ''
-        if self.__causes:
-            tail = (
-                f'\n{lead}Caused by:\n' +
-                '\n'.join(x.describe(indent, level + 1)
-                          for x in self.__get_causes(include_unnamed))
-            )
-        return desc + tail
+        pass
 
     def __str__(self):
         return self.describe()
@@ -205,7 +178,7 @@ class ParseContext:
 
 def default_parse_context(tokens):
     """Returns ``ParseContext`` for ``tokens``."""
-    return ParseContext()
+    pass
 
 
 class Parser:
@@ -242,41 +215,28 @@ class Parser:
         functools.update_wrapper(self, parser_function)
 
     def is_named(self):
-        try:
-            return bool(self.__name)
-        except AttributeError:
-            return False
+        pass
 
     def set_name(self, name):
-        self.__name = name
-        return self
+        pass
 
     def get_name(self):
-        try:
-            return self.__name
-        except AttributeError:
-            return self.__class__.__name__
+        pass
 
     def parse_with_context(self, tokens, context):
         """Parses input ``tokens`` under the context of ``context``."""
-        return self.__parser_function(tokens)
+        pass
 
     def parse(self, tokens):
         """Parses the input ``tokens`` under the default context."""
-        return self.parse_with_context(tokens, default_parse_context(tokens))
+        pass
     __call__ = parse
 
     def _to_parser(self, object):
-        if isinstance(object, Parser):
-            return object
-        return Terminal(str(object))
+        pass
 
     def _to_binder(self, object):
-        if not isinstance(object, Parser):
-            if callable(object):
-                return object
-            object = Terminal(str(object))
-        return lambda _: object
+        pass
 
     def __or__(self, other):
         """Composes with ``other`` to a biased choice between two parsers.
@@ -367,11 +327,11 @@ class Parser:
                     final_value = reducer(value, next_value)
                     ret = ret.add(Result(final_value, next_remain))
         """
-        return _Then(self, self._to_binder(binder), reducer)
+        pass
 
     def skip(self, binder):
         """Similar to ``then``, but the reducer takes the first value."""
-        return self.then(binder, lambda x, y: x)
+        pass
 
     def __add__(self, other):
         """Equivalent to ``then`` with ``operator.concat`` as ``reducer``.
@@ -416,7 +376,7 @@ class Parser:
             >>> set(p('aa'))
             {Result(value='aa', remain='')}
         """
-        return _Repeat(self, lower, upper, reducer, value, take_all)
+        pass
 
     def value(self, converter_or_value):
         """Converts ``Result.value`` into a different value.
@@ -434,9 +394,7 @@ class Parser:
             >>> set(digit_as_int('8bc'))
             {Result(value=8, remain='bc')}
         """
-        if callable(converter_or_value):
-            return self.then(lambda v: Succeed(converter_or_value(v)))
-        return self.then(Succeed(converter_or_value))
+        pass
 
     def filter(self, callback, take_if=True):
         """Executes ``callback`` on a successful parse and filters results.
@@ -450,7 +408,7 @@ class Parser:
         **NOTE:** The ordering between ``filter`` and ``memoize`` is important
         and may result in ``callback`` not being invoked.
         """
-        return _Filter(self, callback, take_if=take_if)
+        pass
 
     def where(self, predicate):
         """Selects results whose values pass ``predicate``.
@@ -493,7 +451,7 @@ class Parser:
             >>> count
             3
         """
-        return self.filter(lambda r: callback(r) or True)
+        pass
 
     def memoize(self):
         """Memoizes parsed results of ``self``.
@@ -514,7 +472,7 @@ class Parser:
         Without the ``memoize`` modifier in the above example, it would take a
         very long time to parse.
         """
-        return _Memoize(self)
+        pass
 
     def __repr__(self):
         name = self.get_name()
@@ -539,7 +497,7 @@ class Succeed(Parser):
         self.__value = value
 
     def parse_with_context(self, tokens, context):
-        return Success(result=Result(self.__value, tokens))
+        pass
 
     def __call__(self, tokens):
         return Success(result=Result(self.__value, tokens))
@@ -592,10 +550,7 @@ class Terminal(Parser):
         self.__terminal = terminal
 
     def parse_with_context(self, tokens, context):
-        if tokens[:len(self.__terminal)] != self.__terminal:
-            return Failure(self, f'Expecting terminal {self.__terminal!r}.',
-                           tokens)
-        return Succeed(self.__terminal)(tokens[len(self.__terminal):])
+        pass
 
 
 # Various combinators for internal use.
@@ -607,16 +562,7 @@ class _Filter(Parser):
         self.__take_if = take_if
 
     def parse_with_context(self, tokens, context):
-        rs = self.__parser.parse_with_context(tokens, context)
-        if not rs:
-            return Failure(self, 'Empty result set before filtering.', tokens,
-                           rs)
-        ret = Success(results=(r for r in rs
-                               if self.__predicate(r) == self.__take_if))
-        if not ret:
-            ret = Failure(
-                    self, f'{self.__predicate!r} emptied out {rs}.', tokens)
-        return ret
+        pass
 
 
 class _Or(Parser):
@@ -626,15 +572,7 @@ class _Or(Parser):
         self.__biased = biased
 
     def parse_with_context(self, tokens, context):
-        r1 = self.__parser1.parse_with_context(tokens, context)
-        r = r1
-        if not r or not self.__biased:
-            r2 = self.__parser2.parse_with_context(tokens, context)
-            r = r1.add_all(r2)
-        if not r1 and not r2:
-            r = Failure(self, 'Parsers produced empty set.', tokens,
-                        (r1, r2))
-        return r
+        pass
 
 
 class _Then(Parser):
@@ -644,23 +582,7 @@ class _Then(Parser):
         self.__reducer = reducer
 
     def parse_with_context(self, tokens, context):
-        first_rs = self.__parser.parse_with_context(tokens, context)
-        if not first_rs:
-            return Failure(self, 'First parser returned empty set.', tokens,
-                           first_rs)
-        failures = []
-        ret = Fail(tokens)
-        for v, r in first_rs:
-            next_parser = self.__binder(v)
-            next_rs = next_parser.parse_with_context(r, context)
-            if not next_rs:
-                failures.append(next_rs)
-                continue
-            ret = ret.add_all((Result(self.__reducer(v, nv), nr)
-                              for nv, nr in next_rs))
-        if not ret:
-            return Failure(self, 'The chain returned empty.', tokens, failures)
-        return ret
+        pass
 
 
 class _Memoize(Parser):
@@ -668,24 +590,10 @@ class _Memoize(Parser):
         self.__parser = parser
 
     def memoize(self):
-        return self
+        pass
 
     def parse_with_context(self, tokens, context):
-        result_key = (1, id(self.__parser), len(tokens))
-        recursion_key = (2, id(self.__parser), len(tokens))
-        try:
-            return context._memotable[result_key]
-        except KeyError:
-            max_depth = len(tokens) + 1
-            if context.options.max_recursion is not None:
-                max_depth = min(max_depth, context.options.max_recursion)
-            context._memotable[recursion_key] = context._memotable.get(
-                    recursion_key, 0) + 1
-            if context._memotable[recursion_key] > max_depth:
-                return Failure(self, 'Deep recursion.', tokens)
-            rs = self.__parser.parse_with_context(tokens, context)
-            context._memotable[result_key] = rs
-            return rs
+        pass
 
 
 class _Repeat(Parser):
@@ -713,37 +621,4 @@ class _Repeat(Parser):
         self.__value = value
 
     def parse_with_context(self, tokens, context):
-        ret = Fail(tokens)
-        results = Succeed(self.__value)(tokens)
-        count = 0
-        if count >= self.__lower:
-            ret = results
-        failures = []
-        while (self.__upper is None or count < self.__upper):
-            count += 1
-            if count <= self.__lower:
-                failures.clear()
-            next_results = Fail(tokens)
-            for v, r in results:
-                this_loop = self.__parser.parse_with_context(r, context)
-                if not this_loop and count <= self.__lower:
-                    failures.append(this_loop)
-                    continue
-                next_results = next_results.add_all(
-                        Result(self.__reducer(v, nv), nr)
-                        for nv, nr in this_loop)
-            if not next_results:
-                break
-            results = next_results
-            if self.__take_all and (count >= self.__lower):
-                ret = ret.add_all(results)
-            else:
-                ret = results
-        if not ret:
-            ret = Failure(
-                self,
-                f'Repeat {self.__lower}-{self.__upper!r} produced empty set.',
-                tokens,
-                failures
-            )
-        return ret
+        pass

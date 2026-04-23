@@ -39,12 +39,7 @@ class Regex(Parser):
         self.__regex = regex
 
     def parse_with_context(self, tokens, context):
-        m = self.__regex.match(tokens)
-        if m:
-            v = m.group(0)
-            r = tokens[len(v):]
-            return Succeed(v)(r)
-        return Failure(self, f'Expecting a match of {self.__regex!r}.')
+        pass
 
 
 class ITerminal(Parser):
@@ -53,16 +48,7 @@ class ITerminal(Parser):
         self.__terminal = terminal
 
     def parse_with_context(self, tokens, context):
-        if len(tokens) < len(self.__terminal):
-            return Failure(self,
-                    f'Input sequence is shorter than {self.__terminal!r}.',
-                    tokens)
-        head = tokens[:len(self.__terminal)]
-        if head.casefold() != self.__terminal.casefold():
-            return Failure(self,
-                    f'Expecting case insensitive terminal {self.__terminal!r}.',
-                    tokens)
-        return Succeed(head)(tokens[len(head):])
+        pass
 
 
 class Forward(Parser):
@@ -114,14 +100,10 @@ class Forward(Parser):
         This method must be called exactly once for each ``Forward`` object. A
         ``RuntimeError`` will be raised if it is called more than once.
         """
-        if self.__parser:
-            raise RuntimeError('Already defined.')
-        self.__parser = self._to_parser(parser)
+        pass
 
     def parse_with_context(self, tokens, context):
-        if not self.__parser:
-            raise RuntimeError('A forward declaration has no definition.')
-        return self.__parser.parse_with_context(tokens, context)
+        pass
 
 
 class Collect(Parser):
@@ -162,27 +144,7 @@ class Collect(Parser):
         self.__parsers = parsers
 
     def parse_with_context(self, tokens, context):
-        failures = []
-        ret = Fail(tokens)
-        flattened = [None] * len(self.__parsers)
-        def helper(level, remain):
-            nonlocal ret
-            if level >= len(self.__parsers):
-                ret = ret.add(Result(value=tuple(flattened), remain=remain))
-                return
-            rs = self.__parsers[level].parse_with_context(remain, context)
-            if not rs:
-                if not ret:
-                    rs.message = f'Parser index {level}: {rs.message}'
-                    failures.append(rs)
-                return
-            for v, r in rs:
-                flattened[level] = v
-                helper(level + 1, r)
-        helper(0, tokens)
-        if not ret:
-            ret = Failure(self, 'Failed to collect.', tokens, failures)
-        return ret
+        pass
 
 
 class Lookahead(Parser):
@@ -197,8 +159,4 @@ class Lookahead(Parser):
         self.__value = value
 
     def parse_with_context(self, tokens, context):
-        rs = self.__parser.parse_with_context(tokens, context)
-        if bool(rs) == self.__take_if:
-            return Succeed(self.__value)(tokens)
-        else:
-            return Failure(self, 'take_if {self.__take_if}', rs)
+        pass
